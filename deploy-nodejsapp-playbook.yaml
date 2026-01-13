@@ -1,0 +1,56 @@
+---
+- name: Playbook to install npm and nodejs on DO droplet
+  hosts: nodejs_server
+  tasks:
+    - name: Update apt cache and repositories
+      ansible.builtin.apt: update_cache=yes force_apt_get=yes cache_valid_time=3600
+
+    - name: Install nodejs and npm
+      ansible.builtin.apt:
+        pkg:
+          - nodejs
+          - npm
+
+- name: Create new user to deploy nodejs app
+  hosts: nodejs_server
+  vars_files:
+    - values.yaml
+  tasks:
+    - name: Create linux user
+      user:
+        name: "{{ linux_username }}"
+        comment: linux admin user
+        group: admin
+      register: linux_user
+    - debug:
+        var: linux_user
+
+- name: Playbook to deploy a nodejs app to a DO droplet
+  hosts: nodejs_server
+  vars_files:
+    - values.yaml
+  become: True
+  become_user: "{{ linux_username }}"
+  tasks:
+    - name: Extract the tarball
+      unarchive:
+        src: "{{ location }}/nodejs-app-{{ version }}.tgz"
+        dest: /home/{{linux_username}}
+
+    - name: Install packages based on package.json.
+      community.general.npm:
+        path: /home/{{linux_username}}/package
+
+    - name: Start nodejs server
+      ansible.builtin.command:
+        cmd: node server.js
+        chdir: /home/{{linux_username}}/package/app
+      async: 1000
+      poll: 0
+
+    - name: Ensure app is running
+      ansible.builtin.shell: ps aux | grep node
+      register: app_status
+
+    - debug:
+        msg: App status is {{ app_status.stdout_lines }}values.yaml
