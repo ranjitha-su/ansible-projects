@@ -1,0 +1,116 @@
+---
+- name: Install java and nexus
+  hosts: nexus_server
+  tasks:
+    - name: update apt repo and cache
+      ansible.builtin.apt:
+        update_cache: yes
+        cache_valid_time: 3600
+    - name: Install java
+      ansible.builtin.apt:
+        pkg:
+          - openjdk-8-jre-headless
+          - net-tools
+    - name: Download and untar nexus
+      ansible.builtin.unarchive:
+        src: https://download.sonatype.com/nexus/3/nexus-3.80.0-06-linux-x86_64.tar.gz
+        dest: /opt/
+        creates: /opt/nexus-3.80.0-06
+        remote_src: yes
+#    - name: Find nexus folder name
+#      find:
+#        paths: /opt
+#        patterns: "nexus-*"
+#        file_type: directory
+#      register: find_result
+#    - debug: msg={{find_result.files[0].path}}
+#    - name: Check if folder exists
+#      ansible.builtin.stat:
+#        path: /opt/nexus
+#      register: stat_result
+#    - name: Rename nexus folder
+#      ansible.builtin.shell:
+#        cmd: mv {{find_result.files[0].path}} /opt/nexus
+#      when: not stat_result.stat.exists
+
+- name: Add nexus user and group
+  hosts: nexus_server
+  tasks:
+    - name: Ensure group "nexus" exists, if not create one
+      ansible.builtin.group:
+        name: nexus
+        state: present
+      register: group_result
+    - debug: msg={{group_result.name}}
+    - name: Create a user 'nexus' with a home directory
+      ansible.builtin.user:
+        name: nexus
+        create_home: yes
+        group: nexus
+        groups: nexus
+        append: true
+        state: present
+        shell: /bin/bash
+      register: user_result
+    - debug: msg={{user_result.name}}
+    - name: Change ownership of nexus folders
+      ansible.builtin.file:
+        path: /opt/nexus-3.80.0-06
+        state: directory
+        owner: nexus
+        group: nexus
+        recurse: yes
+    - name: Change ownership of nexus folders
+      ansible.builtin.file:
+        path: /opt/sonatype-work
+        state: directory
+        owner: nexus
+        group: nexus
+        recurse: yes
+
+- name: Start nexus as nexus user
+  hosts: nexus_server
+  become: true # Use privilege escalation if needed
+  become_user: nexus
+  tasks:
+    - name: Run nexus as nexus user
+      ansible.builtin.copy:
+        dest: "/opt/nexus-3.80.0-06/bin/nexus.rc"
+        content: |
+          run_as_user="nexus"
+        owner: "{{user_result.name}}"
+        group: "{{group_result.name}}"
+        mode: '0644'
+    - name: Check nexus binary exists
+      ansible.builtin.stat:
+        path: /opt/nexus-3.80.0-06/bin/nexus
+      register: nexus_stat
+    - name: Print nexus binary stats
+      ansible.builtin.debug:
+        msg: "{{ nexus_stat.stat }}"
+    - name: Check if Nexus is already running
+      ansible.builtin.command: pgrep -f nexus
+      register: nexus_check
+      ignore_errors: true
+      changed_when: false
+      failed_when: false
+    - debug: msg={{nexus_check.rc}}
+    - name: Start service from a specific path
+      ansible.builtin.shell: bash ./nexus start
+      args:
+        chdir: /opt/nexus-3.80.0-06/bin/
+      when: nexus_check.rc != 0
+
+- name: Check nexus started with netstat
+  hosts: nexus_server
+  tasks:
+      - name: Wait for nexus to start
+        ansible.builtin.pause:
+          minutes: 1
+      - name: netstat nexus status
+        ansible.builtin.shell: netstat -plnt
+        register: nexus_status
+      - debug: msg={{nexus_status.stdout_lines}}
+
+
+
