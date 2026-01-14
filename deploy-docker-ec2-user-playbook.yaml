@@ -1,0 +1,102 @@
+---
+- name: Install docker
+  hosts: ec2_server
+  become: yes
+  tasks:
+    - name: Check if docker is already installed
+      ansible.builtin.stat:
+        path: /usr/bin/docker
+      register: docker_file_check
+    - name: Install docker
+      block:
+        - name: Install docker using dnf
+          ansible.builtin.dnf:
+            name:
+              - docker
+            update_cache: yes
+            state: present
+        - name: Start and enable Docker
+          ansible.builtin.systemd:
+            name: docker
+            state: started
+            enabled: true
+        - name: Add ec2-user to docker group
+          ansible.builtin.user:
+            name: ec2-user
+            group: docker
+            append: yes
+      when: not docker_file_check.stat.exists
+
+- name:  Install docker compose
+  hosts: ec2_server
+  tasks:
+    - name: Check if docker compose is already installed
+      ansible.builtin.stat:
+        path: ~/.docker/cli-plugins/docker-compose
+      register: docker_compose_file_check
+    - name: Print docker-compose plugin file_check
+      ansible.builtin.debug:
+        msg: "{{docker_compose_file_check.stat.exists}}"
+    - name: Install docker compose plugin
+      block:
+        - name: Create directory
+          ansible.builtin.file:
+            path: ~/.docker/cli-plugins/
+            state: directory
+        - name: Get linux architechture
+          ansible.builtin.command: uname -m
+          register: arch
+        - name: Install docker-compose
+          ansible.builtin.get_url:
+            url: https://github.com/docker/compose/releases/download/v5.0.1/docker-compose-linux-{{arch.stdout}}
+            dest: ~/.docker/cli-plugins/docker-compose
+        - name: Ensure script is executable
+          ansible.builtin.file:
+            path: ~/.docker/cli-plugins/docker-compose
+            state: file
+            mode: '+x'
+        - name: Test docker compose version
+          ansible.builtin.command: docker compose version
+          register: docker_compose_version
+        - name: Print docker_compose_version
+          ansible.builtin.debug:
+            msg: "{{docker_compose_version.stdout}}"
+      when: not docker_compose_file_check.stat.exists
+
+#- name: Test docker pull
+#  hosts: docker_server
+#  tasks:
+#    - name: Pull redis
+#      community.docker.docker_image_pull:
+#        name: redis
+#        platform: amd64
+# Copy docker compose file to remote server
+# image needs to be present into your docker hub
+# Start docker compose with compose file
+- name: Deploy bootcamp java mysql project docker image
+  hosts: ec2_server
+  vars_files:
+    - values.yaml
+  tasks:
+    - name: Copy docker compose file
+      ansible.builtin.copy:
+        src: /Users/ranjithas/repos/15-ansible/bootcamp-java-mysql-project/docker-compose-full.yaml
+        dest: /home/ec2-user/docker-compose.yaml
+    - name: Docker login
+      community.docker.docker_login:
+        username: "{{docker_username}}"
+        password: "{{docker_password}}"
+    - name: Start demo app using docker compose
+      community.docker.docker_compose_v2:
+        project_src: /home/ec2-user
+      register: docker_compose_output
+    - name: Show docker compose up results
+      ansible.builtin.debug:
+        var: docker_compose_output
+
+
+
+
+
+
+

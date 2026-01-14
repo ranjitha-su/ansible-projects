@@ -1,6 +1,26 @@
 ---
+- name: Install common packages
+  hosts: digocean_server
+  become: yes
+  tasks:
+    - name: Install git
+      ansible.builtin.package:
+        name: git
+        state: present
+
+- name: Setup ssh-keys on digital ocean server
+  hosts: digocean_server
+  become: yes
+  tasks:
+    - name: Generate deploy key on remote
+      ansible.builtin.openssh_keypair:
+        path: /root/.ssh/id_rsa
+        type: rsa
+        owner: root
+        group: root
+        mode: '0600'
 - name: Install docker
-  hosts: docker_server
+  hosts: digocean_server
   become: yes
   tasks:
     - name: Check if docker is already installed
@@ -9,10 +29,10 @@
       register: docker_file_check
     - name: Install docker
       block:
-        - name: Install docker using dnf
-          ansible.builtin.dnf:
+        - name: Install docker using apt
+          ansible.builtin.apt:
             name:
-              - docker
+              - docker.io
             update_cache: yes
             state: present
         - name: Start and enable Docker
@@ -20,15 +40,15 @@
             name: docker
             state: started
             enabled: true
-        - name: Add ec2-user to docker group
-          ansible.builtin.user:
-            name: ec2-user
-            group: docker
-            append: yes
+#        - name: Add ec2-user to docker group
+#          ansible.builtin.user:
+#            name: ec2-user
+#            group: docker
+#            append: yes
       when: not docker_file_check.stat.exists
 
 - name:  Install docker compose
-  hosts: docker_server
+  hosts: digocean_server
   tasks:
     - name: Check if docker compose is already installed
       ansible.builtin.stat:
@@ -63,12 +83,34 @@
             msg: "{{docker_compose_version.stdout}}"
       when: not docker_compose_file_check.stat.exists
 
-- name: Test docker pull
-  hosts: docker_server
+- name: Install awscli
+  hosts: digocean_server
+  become: yes
   tasks:
-    - name: Pull redis
-      ansible.builtin.command: docker pull redis
-
-
-
+    - name: Check if awscli already installed
+      ansible.builtin.stat:
+        path: /usr/local/bin/aws
+      register: awscli_file_check
+    - name: Start awscli install
+      block:
+        - name: Install unzip
+          ansible.builtin.package:
+            name: unzip
+            state: present
+        - name: Download awscli
+          ansible.builtin.get_url:
+            url: https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
+            dest: /tmp/awscli.zip
+        - name: Unarchive awscli.zip
+          ansible.builtin.unarchive:
+            src: /tmp/awscli.zip
+            dest: /tmp
+            remote_src: yes
+        - name: Install awscli
+          ansible.builtin.command: /tmp/aws/install
+          register: awscli_result
+        - name: awscli installation results
+          ansible.builtin.debug:
+            msg: "{{ awscli_result }}"
+      when: not awscli_file_check.stat.exists
 
