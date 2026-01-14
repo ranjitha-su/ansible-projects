@@ -81,15 +81,8 @@
         owner: "{{user_result.name}}"
         group: "{{group_result.name}}"
         mode: '0644'
-    - name: Check nexus binary exists
-      ansible.builtin.stat:
-        path: /opt/nexus-3.80.0-06/bin/nexus
-      register: nexus_stat
-    - name: Print nexus binary stats
-      ansible.builtin.debug:
-        msg: "{{ nexus_stat.stat }}"
     - name: Check if Nexus is already running
-      ansible.builtin.command: pgrep -f nexus
+      ansible.builtin.command: pgrep -f '/opt/nexus-3.80.0-06/bin/nexus'
       register: nexus_check
       ignore_errors: true
       changed_when: false
@@ -106,7 +99,7 @@
   tasks:
       - name: Wait for nexus to start
         ansible.builtin.pause:
-          minutes: 1
+          seconds: 90
       - name: netstat nexus status
         ansible.builtin.shell: netstat -plnt
         register: nexus_status
