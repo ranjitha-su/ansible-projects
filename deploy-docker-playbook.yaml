@@ -1,0 +1,74 @@
+---
+- name: Install docker
+  hosts: docker_server
+  become: yes
+  tasks:
+    - name: Check if docker is already installed
+      ansible.builtin.stat:
+        path: /usr/bin/docker
+      register: docker_file_check
+    - name: Install docker
+      block:
+        - name: Install docker using dnf
+          ansible.builtin.dnf:
+            name:
+              - docker
+            update_cache: yes
+            state: present
+        - name: Start and enable Docker
+          ansible.builtin.systemd:
+            name: docker
+            state: started
+            enabled: true
+        - name: Add ec2-user to docker group
+          ansible.builtin.user:
+            name: ec2-user
+            group: docker
+            append: yes
+      when: not docker_file_check.stat.exists
+
+- name:  Install docker compose
+  hosts: docker_server
+  tasks:
+    - name: Check if docker compose is already installed
+      ansible.builtin.stat:
+        path: ~/.docker/cli-plugins/docker-compose
+      register: docker_compose_file_check
+    - name: Print docker-compose plugin file_check
+      ansible.builtin.debug:
+        msg: "{{docker_compose_file_check.stat.exists}}"
+    - name: Install docker compose plugin
+      block:
+        - name: Create directory
+          ansible.builtin.file:
+            path: ~/.docker/cli-plugins/
+            state: directory
+        - name: Get linux architechture
+          ansible.builtin.command: uname -m
+          register: arch
+        - name: Install docker-compose
+          ansible.builtin.get_url:
+            url: https://github.com/docker/compose/releases/download/v5.0.1/docker-compose-linux-{{arch.stdout}}
+            dest: ~/.docker/cli-plugins/docker-compose
+        - name: Ensure script is executable
+          ansible.builtin.file:
+            path: ~/.docker/cli-plugins/docker-compose
+            state: file
+            mode: '+x'
+        - name: Test docker compose version
+          ansible.builtin.command: docker compose version
+          register: docker_compose_version
+        - name: Print docker_compose_version
+          ansible.builtin.debug:
+            msg: "{{docker_compose_version.stdout}}"
+      when: not docker_compose_file_check.stat.exists
+
+- name: Test docker pull
+  hosts: docker_server
+  tasks:
+    - name: Pull redis
+      ansible.builtin.command: docker pull redis
+
+
+
+
