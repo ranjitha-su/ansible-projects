@@ -5,7 +5,7 @@
 44.244.89.205
 
 [digocean_server]
-137.184.8.5
+143.110.235.67
 
 [nexus_server:vars]
 ansible_ssh_private_key_file=~/.ssh/id_rsa
@@ -18,6 +18,6 @@ ansible_user=ec2-user
 ansible_python_interpreter=/usr/bin/python3.9
 
 [digocean_server:vars]
-ansible_ssh_private_key_file=~/.ssh/id_rsa
+ansible_ssh_private_key_file=~/.ssh/jenkins-to-ansible-ssh-key
 ansible_user=root
 ansible_python_interpreter=/usr/bin/python3.12

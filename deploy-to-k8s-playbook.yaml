@@ -1,0 +1,17 @@
+---
+- name: Create a k8s namespace
+  hosts: localhost
+  tasks:
+    - name: Create a k8s namespace
+      kubernetes.core.k8s:
+        name: my-app
+        api_version: v1
+        kind: Namespace
+        state: present
+        kubeconfig: /Users/ranjithas/repos/12-terraform/terraform-learn/kubeconfig_bootcamp-tf-19-eks-cluster
+    - name: Deploy nginx in my-app namespace
+      kubernetes.core.k8s:
+        src: /Users/ranjithas/repos/10-kubernetes/nginx-deployment-project/nginx-combined-config.yaml
+        state: present
+        kubeconfig: /Users/ranjithas/repos/12-terraform/terraform-learn/kubeconfig_bootcamp-tf-19-eks-cluster
+        namespace: my-app # Skip if namespace is specified in the config itself.

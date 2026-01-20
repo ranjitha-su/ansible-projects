@@ -40,7 +40,7 @@
   vars:
     ansible_remote_tmp: /tmp/.ansible-${USER}
   vars_files:
-    - values.yaml
+    - project-vars.yaml
   tasks:
     - name: Create deployer user
       ansible.builtin.user:
@@ -51,7 +51,7 @@
 - name:  Install docker compose
   hosts: aws_ec2
   vars_files:
-      - values.yaml
+      - project-vars.yaml
   tasks:
     - name: Check if docker compose is already installed
       ansible.builtin.stat:
@@ -99,7 +99,7 @@
 - name: Deploy bootcamp java mysql project docker image
   hosts: aws_ec2
   vars_files:
-    - values.yaml
+    - project-vars.yaml
   tasks:
     - name: Copy docker compose file
       ansible.builtin.copy:

@@ -7,6 +7,14 @@
       ansible.builtin.package:
         name: git
         state: present
+    - name: Install git
+      ansible.builtin.package:
+        name: maven
+        state: present
+    - name: Install git
+      ansible.builtin.package:
+        name: gradle:v4.10
+        state: present
 
 - name: Setup ssh-keys on digital ocean server
   hosts: digocean_server
@@ -25,7 +33,7 @@
   tasks:
     - name: Check if docker is already installed
       ansible.builtin.stat:
-        path: /usr/bin/docker
+        path: /dusr/bin/docker
       register: docker_file_check
     - name: Install docker
       block:

@@ -76,7 +76,7 @@
 - name: Deploy bootcamp java mysql project docker image
   hosts: ec2_server
   vars_files:
-    - values.yaml
+    - project-vars.yaml
   tasks:
     - name: Copy docker compose file
       ansible.builtin.copy:
