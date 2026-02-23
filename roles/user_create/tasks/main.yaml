@@ -1,5 +1,0 @@
-- name: Create deployer user
-  ansible.builtin.user:
-    name: "{{deployer_username}}"
-    groups: adm, docker
-    create_home: yes

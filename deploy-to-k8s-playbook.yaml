@@ -8,10 +8,10 @@
         api_version: v1
         kind: Namespace
         state: present
-        kubeconfig: /Users/ranjithas/repos/12-terraform/terraform-learn/kubeconfig_bootcamp-tf-19-eks-cluster
+        kubeconfig: /Users/ranjithas/repos/ranjitha-projects/infrastructure/terraform-learn/dev-cluster-kubeconfig
     - name: Deploy nginx in my-app namespace
       kubernetes.core.k8s:
-        src: /Users/ranjithas/repos/10-kubernetes/nginx-deployment-project/nginx-combined-config.yaml
+        src: /Users/ranjithas/repos/ranjitha-projects/bootcamp-submissions/kubernetes-demo-deploying-project/nginx-combined-config.yaml
         state: present
-        kubeconfig: /Users/ranjithas/repos/12-terraform/terraform-learn/kubeconfig_bootcamp-tf-19-eks-cluster
+        kubeconfig: /Users/ranjithas/repos/ranjitha-projects/infrastructure/terraform-learn/dev-cluster-kubeconfig
         namespace: my-app # Skip if namespace is specified in the config itself.
