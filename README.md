@@ -48,6 +48,9 @@ http://<service-LB-External-Address>:8080
 
 > ⚠️ Update the `kubeconfig` and `src` paths inside the playbook to match your local environment before running.
 
+Related repositories:
+AWS EKS cluster creation:\
+https://gitlab.com/ranjitha-projects/infrastructure/terraform-learn/-/tree/feature/tf-with-eks?ref_type=heads
 ---
 
 ### 2. Deploy Nexus Sonatype Repository — `deploy-nexus-playbook.yaml`
