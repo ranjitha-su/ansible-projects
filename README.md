@@ -32,6 +32,9 @@ Automates the deployment of **Nginx** to an AWS EKS (Elastic Kubernetes Service)
 **What it does:**
 1. Creates the `my-app` namespace on the EKS cluster (idempotent).
 2. Applies `nginx-combined-config.yaml` into the `my-app` namespace.
+nginx-combined-configl.yaml can be found here:
+`https://gitlab.com/ranjitha-projects/bootcamp-submissions/kubernetes-demo-deploying-project/-/blob/main/nginx-combined-config.yaml?ref_type=heads`
+
 
 **Run:**
 ```bash
