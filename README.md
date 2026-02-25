@@ -49,7 +49,7 @@ kubectl get svc -n my-app
 http://<service-LB-External-Address>:8080
 ```
 
-> ⚠️ Update the `kubeconfig` and `src` paths inside the playbook to match your local environment before running.
+> Update the `kubeconfig` and `kubernetes manifest` paths inside the playbook to match your local environment before running.
 
 Related repositories:
 AWS EKS cluster creation:\
